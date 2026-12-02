@@ -96,6 +96,18 @@ data class NetworkRequest(
      */
     val isLikelyImage: Boolean
         get() = if (responseHeaders != null) isImageResponse else hasImageExtensionInUri
+
+    /**
+     * 请求的 host(非默认端口会带上),用于按 host 分组展示。
+     */
+    val host: String
+        get() = try {
+            val parsed = java.net.URI(uri)
+            val name = parsed.host ?: return "unknown"
+            if (parsed.port > 0) "$name:${parsed.port}" else name
+        } catch (_: Exception) {
+            "unknown"
+        }
 }
 
 data class RequestEvent(
@@ -109,6 +121,15 @@ data class RequestEvent(
 enum class RequestStatus {
     PENDING, COMPLETED, ERROR
 }
+
+/**
+ * 一个 host 分组下的请求统计。
+ */
+data class HostSummary(
+    val host: String,
+    val count: Int,
+    val lastRequestTime: Long,
+)
 
 interface TimeSource {
     fun currentTimeMicros(): Long
@@ -449,12 +470,39 @@ class DartNetworkMonitor(
         method: String? = null,
         status: RequestStatus? = null,
         containsUrl: String? = null,
+        host: String? = null,
     ): List<NetworkRequest> {
         return _requests.value.values.filter { request ->
             (method == null || request.method.equals(method, ignoreCase = true)) &&
                     (status == null || request.status == status) &&
-                    (containsUrl == null || request.uri.contains(containsUrl, ignoreCase = true))
+                    (containsUrl == null || request.uri.contains(containsUrl, ignoreCase = true)) &&
+                    (host == null || request.host == host)
         }
+    }
+
+    /**
+     * 按 host 分组的请求统计,请求数多的排在前面。
+     */
+    fun hostSummaries(): List<HostSummary> {
+        return _requests.value.values
+            .groupBy { it.host }
+            .map { (host, list) ->
+                HostSummary(
+                    host = host,
+                    count = list.size,
+                    lastRequestTime = list.maxOfOrNull { it.startTime } ?: 0L,
+                )
+            }
+            .sortedWith(compareByDescending<HostSummary> { it.count }.thenBy { it.host })
+    }
+
+    /**
+     * 某个 host 下的全部请求,按开始时间倒序(最新在前)。
+     */
+    fun requestsOfHost(host: String?): List<NetworkRequest> {
+        val values = _requests.value.values
+        val filtered = if (host == null) values else values.filter { it.host == host }
+        return filtered.sortedByDescending { it.startTime }
     }
 
 

@@ -176,6 +176,14 @@ object MyFileUtil {
         }
     }
 
+    /**
+     * 以纯文本的形式在编辑器里打开内容,需要在 EDT 上调用。
+     */
+    fun showTextInEditor(project: Project, filename: String, text: String) {
+        val vf = LightVirtualFile(filename, com.intellij.openapi.fileTypes.PlainTextFileType.INSTANCE, text)
+        openInEditor(vf, project)
+    }
+
 
     /**
      * 打开某个文件

@@ -50,6 +50,7 @@ import shop.itbug.flutterx.document.copyTextToClipboard
 import shop.itbug.flutterx.dsl.formatUrl
 import shop.itbug.flutterx.i18n.PluginBundle
 import shop.itbug.flutterx.model.toCurlStringAsDartDevTools
+import shop.itbug.flutterx.services.DartHttpUiStateService
 import shop.itbug.flutterx.model.toPowerShellString
 import shop.itbug.flutterx.util.ComposeHelper
 import shop.itbug.flutterx.util.MyFileUtil
@@ -74,8 +75,10 @@ fun DartHttpUI(context: DartVmDevToolContext) {
 @Composable
 private fun AppContentPanel(app: DartVmApp, project: Project) {
     val vmService = app.vmService
+    val uiStateService = remember(project) { DartHttpUiStateService.getInstance(project) }
+    val uiState by uiStateService.stateFlow(app.appId).collectAsState()
     val httpRequests = vmService.dartHttpMonitor.requests.collectAsState().value.values.reversed()
-    var selectedRequest by remember { mutableStateOf<NetworkRequest?>(null) }
+    val selectedRequest = httpRequests.firstOrNull { it.id == uiState.selectedRequestId }
     var outerSplitState by remember { mutableStateOf(SplitLayoutState(0.65f)) }
 
     LaunchedEffect(vmService) {
@@ -89,10 +92,14 @@ private fun AppContentPanel(app: DartVmApp, project: Project) {
             RequestListPanel(
                 vmService = vmService,
                 requests = httpRequests,
+                selectedHost = uiState.selectedHost,
                 selectedRequest = selectedRequest,
                 project = project,
+                onHostChange = { host ->
+                    uiStateService.selectHost(app.appId, host, selectedRequest?.host)
+                },
                 onSelectionChange = {
-                    selectedRequest = it
+                    uiStateService.setSelectedRequestId(app.appId, it.id)
                 },
                 onStart = {
                     vmService.runInScope {
@@ -119,8 +126,10 @@ private fun AppContentPanel(app: DartVmApp, project: Project) {
 private fun RequestListPanel(
     vmService: VmService,
     requests: List<NetworkRequest>,
+    selectedHost: String?,
     selectedRequest: NetworkRequest?,
     project: Project,
+    onHostChange: (String?) -> Unit,
     onSelectionChange: (NetworkRequest) -> Unit,
     onStart: () -> Unit,
     onClean: () -> Unit,
@@ -142,22 +151,39 @@ private fun RequestListPanel(
         return requests.filter { hasMeaningfulPathWithOkHttp(it.uri) }
     }
 
+    //当前 host 过滤下的完整列表(未做搜索),用来算 host 计数
+    val baseRequests = filterImageRequestsAndEmptyPaths(requests.toList())
+    val hostCounts = baseRequests.groupBy { it.host }
+        .map { (host, list) -> host to list.size }
+        .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+
     val filteredRequests by derivedStateOf {
-        val currentList = requests.toList()
         if (debouncedSearchText.isNotBlank()) {
             filterImageRequestsAndEmptyPaths(
                 vmService.dartHttpMonitor.filterRequests(
                     containsUrl = debouncedSearchText,
+                    host = selectedHost,
                 )
             )
         } else {
-            filterImageRequestsAndEmptyPaths(currentList)
+            filterImageRequestsAndEmptyPaths(
+                if (selectedHost == null) requests.toList() else requests.filter { it.host == selectedHost }
+            )
         }
     }
 
 
+    Row(modifier = Modifier.fillMaxSize()) {
+        HostSidebar(
+            hosts = hostCounts,
+            totalCount = baseRequests.size,
+            selectedHost = selectedHost,
+            onHostChange = onHostChange,
+            modifier = Modifier.width(190.dp).fillMaxHeight(),
+        )
+        Divider(Orientation.Vertical, Modifier.fillMaxHeight())
 
-    Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(8.dp, 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -237,7 +263,7 @@ private fun RequestListPanel(
                     state = listState,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(filteredRequests.ifEmpty { filterImageRequestsAndEmptyPaths(requests.toList()) }) { _, item ->
+                    itemsIndexed(filteredRequests) { _, item ->
                         RequestRow(
                             vmService = vmService,
                             request = item,
@@ -278,6 +304,94 @@ private fun RequestListPanel(
                 )
             }
         }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HostSidebar(
+    hosts: List<Pair<String, Int>>,
+    totalCount: Int,
+    selectedHost: String?,
+    onHostChange: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.background(JewelTheme.globalColors.panelBackground)) {
+        Text(
+            PluginBundle.get("vm.http.hosts"),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = JewelTheme.globalColors.text.info,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+        )
+        Divider(Orientation.Horizontal, Modifier.fillMaxWidth())
+        val listState = rememberLazyListState()
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                item {
+                    HostRow(
+                        label = PluginBundle.get("vm.http.all.hosts"),
+                        count = totalCount,
+                        selected = selectedHost == null,
+                        onClick = { onHostChange(null) },
+                    )
+                }
+                itemsIndexed(hosts) { _, item ->
+                    HostRow(
+                        label = item.first,
+                        count = item.second,
+                        selected = item.first == selectedHost,
+                        onClick = { onHostChange(item.first) },
+                    )
+                }
+            }
+            VerticalScrollbar(
+                adapter = rememberScrollbarAdapter(listState),
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HostRow(
+    label: String,
+    count: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val backgroundColor = when {
+        selected -> JewelTheme.simpleListItemStyle.colors.backgroundSelectedActive
+        isHovered -> JewelTheme.simpleListItemStyle.colors.backgroundActive
+        else -> JewelTheme.simpleListItemStyle.colors.background
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .hoverable(interactionSource)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .background(backgroundColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            count.toString(),
+            fontSize = 11.sp,
+            color = JewelTheme.globalColors.text.info,
+        )
     }
 }
 

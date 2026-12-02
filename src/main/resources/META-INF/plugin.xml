@@ -625,6 +625,8 @@
             <action id="ApiCopyAll" class="shop.itbug.flutterx.actions.ApiCopyAll"/>
             <action id="HttpCopyToCurlAction"
                     class="shop.itbug.flutterx.actions.vm.network.HttpCopyToCurlAction"/>
+            <action id="DartVmHttpReplayRequestAction"
+                    class="shop.itbug.flutterx.actions.vm.network.DartVmHttpReplayRequestAction"/>
             <action class="shop.itbug.flutterx.actions.dio.DioJsonCopyToClipboard"
                     id="DioJsonCopyToClipboard"/>
             <separator/>

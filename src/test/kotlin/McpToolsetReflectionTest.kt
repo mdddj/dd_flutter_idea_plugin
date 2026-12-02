@@ -48,20 +48,26 @@ class McpToolsetReflectionTest : BasePlatformTestCase() {
 
     fun testPanelToolsAreDiscovered() {
         val cases = listOf(
-            DartVmStatusMcpToolset() to "flutterx_vm_status",
-            DartVmMemoryMcpToolset() to "flutterx_memory",
-            DartVmHttpMcpToolset() to "flutterx_http",
-            DartVmLoggingMcpToolset() to "flutterx_logs",
-            DartVmProviderMcpToolset() to "flutterx_providers",
-            DartVmRiverpodMcpToolset() to "flutterx_riverpod",
-            DartVmHiveMcpToolset() to "flutterx_hive",
-            DartVmDriftMcpToolset() to "flutterx_drift",
+            DartVmStatusMcpToolset() to listOf("flutterx_vm_status"),
+            DartVmMemoryMcpToolset() to listOf("flutterx_memory"),
+            DartVmHttpMcpToolset() to listOf("flutterx_http", "flutterx_http_hosts", "flutterx_http_selected"),
+            DartVmLoggingMcpToolset() to listOf("flutterx_logs"),
+            DartVmProviderMcpToolset() to listOf("flutterx_providers"),
+            DartVmRiverpodMcpToolset() to listOf("flutterx_riverpod"),
+            DartVmHiveMcpToolset() to listOf("flutterx_hive"),
+            DartVmDriftMcpToolset() to listOf("flutterx_drift"),
         )
-        cases.forEach { (toolset, name) ->
+        cases.forEach { (toolset, names) ->
             val tools = toolset.asTools(json)
-            assertEquals(toolset::class.java.simpleName, listOf(name), tools.map { it.descriptor.name })
-            assertFalse(tools.first().descriptor.description.isNullOrBlank())
-            assertTrue(tools.first().descriptor.inputSchema.propertiesSchema.containsKey("appId"))
+            assertEquals(
+                toolset::class.java.simpleName,
+                names.sorted(),
+                tools.map { it.descriptor.name }.sorted(),
+            )
+            tools.forEach { tool ->
+                assertFalse(tool.descriptor.description.isNullOrBlank())
+                assertTrue(tool.descriptor.inputSchema.propertiesSchema.containsKey("appId"))
+            }
         }
     }
 }
