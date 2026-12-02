@@ -50,7 +50,12 @@ class McpToolsetReflectionTest : BasePlatformTestCase() {
         val cases = listOf(
             DartVmStatusMcpToolset() to listOf("flutterx_vm_status"),
             DartVmMemoryMcpToolset() to listOf("flutterx_memory"),
-            DartVmHttpMcpToolset() to listOf("flutterx_http", "flutterx_http_hosts", "flutterx_http_selected"),
+            DartVmHttpMcpToolset() to listOf(
+                "flutterx_http",
+                "flutterx_http_hosts",
+                "flutterx_http_selected",
+                "flutterx_http_replay",
+            ),
             DartVmLoggingMcpToolset() to listOf("flutterx_logs"),
             DartVmProviderMcpToolset() to listOf("flutterx_providers"),
             DartVmRiverpodMcpToolset() to listOf("flutterx_riverpod"),

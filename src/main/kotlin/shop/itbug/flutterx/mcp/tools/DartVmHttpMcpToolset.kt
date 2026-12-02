@@ -9,6 +9,7 @@ import shop.itbug.flutterx.mcp.DartVmMcpToolset
 import shop.itbug.flutterx.mcp.toMcpJson
 import shop.itbug.flutterx.mcp.toMcpSummary
 import shop.itbug.flutterx.mcp.truncateForMcp
+import shop.itbug.flutterx.model.HttpRequestReplay
 import shop.itbug.flutterx.services.DartHttpUiStateService
 import vm.network.DartNetworkMonitor
 import vm.network.HostSummary
@@ -127,6 +128,78 @@ class DartVmHttpMcpToolset : DartVmMcpToolset() {
             "selectedHost" to uiState.selectedHost,
             "request" to detailed.toMcpSummary(includeBodies = true),
         ).toMcpJson()
+    }
+
+    @McpTool
+    @McpToolHints(
+        readOnlyHint = McpToolHintValue.FALSE,
+        destructiveHint = McpToolHintValue.TRUE,
+        openWorldHint = McpToolHintValue.TRUE,
+    )
+    @McpDescription("Re-issue a captured HTTP request from the IDE and return the response status, headers, body, responseBodyLength and responseBodySha256. Method, headers and body default to the captured request, so old requests from a previous isolate work too using cached data. Override url (full URL) or host (keeps path and query, optional port) to send the same request to another environment, then compare responseBodySha256 and the bodies for dev vs prod consistency. Replaying a non-idempotent request can change server data. Use a requestId from flutterx_http or flutterx_http_selected.")
+    suspend fun flutterx_http_replay(
+        @McpDescription("Flutter appId from flutterx_list_apps. Omit it to use the first running app.") appId: String? = null,
+        @McpDescription("HTTP request id from flutterx_http or flutterx_http_selected. Required.") requestId: String? = null,
+        @McpDescription("Full URL to send instead of the captured one. Takes priority over host.") url: String? = null,
+        @McpDescription("Host (optionally with port) to swap into the captured URL, keeping its path and query.") host: String? = null,
+        @McpDescription("HTTP method override. Defaults to the captured method.") method: String? = null,
+        @McpDescription("Request body override. Defaults to the captured body.") body: String? = null,
+        @McpDescription("JSON object of extra or replacement request headers, for example {\"Authorization\":\"Bearer token\"}.") headersJson: String? = null,
+        @McpDescription("Truncate the returned response body to this many characters. Default 8000, maximum 20000.") bodyLimit: Int? = null,
+    ): String = guard {
+        val app = requireApp(appId)
+        val targetId = requestId?.trim()?.takeIf { it.isNotEmpty() }
+            ?: mcpFail("requestId is required. Get one from flutterx_http or flutterx_http_selected.")
+        val monitor = app.vmService.dartHttpMonitor
+        val cached = monitor.requests.value[targetId]
+            ?: mcpFail("Unknown requestId '$targetId'. Call flutterx_http to list available ids.")
+        val currentIsolate = app.vmService.getMainIsolateId()
+        // 只有请求还属于当前 isolate 才能向 VM 拉详情;旧 isolate 的请求用缓存数据。
+        val source = if (currentIsolate.isNotEmpty() && cached.isolateId == currentIsolate) {
+            monitor.getRequestDetails(targetId) ?: cached
+        } else {
+            cached
+        }
+        val result = HttpRequestReplay.replay(
+            source,
+            url = url,
+            host = host,
+            method = method,
+            body = body,
+            extraHeaders = parseHeadersJson(headersJson),
+        )
+        val limit = clampCount(bodyLimit, defaultValue = 8000, maxValue = 20_000)
+        mapOf(
+            "app" to app.toMcpSummary(),
+            "requestId" to targetId,
+            "sourceUrl" to source.uri,
+            "url" to result.url,
+            "method" to result.method,
+            "statusCode" to result.statusCode,
+            "durationMs" to result.durationMs,
+            "responseHeaders" to result.responseHeaders,
+            "responseBodyLength" to result.bodyLength,
+            "responseBodySha256" to result.bodySha256,
+            "responseBody" to result.body.truncateForMcp(limit),
+            "error" to result.error,
+        ).toMcpJson()
+    }
+
+    private fun parseHeadersJson(headersJson: String?): Map<String, String> {
+        val text = headersJson?.trim().orEmpty()
+        if (text.isEmpty()) return emptyMap()
+        return try {
+            com.google.gson.JsonParser.parseString(text).asJsonObject.entrySet()
+                .associate { (key, value) ->
+                    key to if (value.isJsonArray) {
+                        value.asJsonArray.joinToString(",") { it.asString }
+                    } else {
+                        value.asString
+                    }
+                }
+        } catch (e: Exception) {
+            throw IllegalArgumentException("headersJson is not a JSON object: ${e.message}")
+        }
     }
 
     private fun HostSummary.toMcpSummary(): Map<String, Any?> = linkedMapOf(
