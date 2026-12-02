@@ -416,12 +416,23 @@ class DartNetworkMonitor(
             val result = vmService.getHttpProfileRequest(isolateId, requestId)
             result?.let { detailJson ->
                 val request = _requests.value[requestId] ?: return null
+                val requestData = detailJson.getAsJsonObject("request")
+                val responseData = detailJson.getAsJsonObject("response")
 
-                // 创建新的请求对象,保持不可变性
+                // 创建新的请求对象,保持不可变性。
+                // 详情响应里的 headers 也要解析,因为 getHttpProfile 列表里可能拿不到 headers。
                 val updatedRequest = request.copy(
-                    requestBody = detailJson.getAsJsonArray("requestBody")?.let { decodeByteArray(it) },
-                    responseBody = detailJson.getAsJsonArray("responseBody")?.let { decodeByteArray(it) },
-                    responseByteArray = detailJson.getAsJsonArray("responseBody")
+                    requestHeaders = parseHeaders(requestData?.getAsJsonObject("headers"))
+                        ?: request.requestHeaders,
+                    responseHeaders = parseHeaders(responseData?.getAsJsonObject("headers"))
+                        ?: request.responseHeaders,
+                    statusCode = responseData?.get("statusCode")?.takeIf { it.isJsonPrimitive }?.asInt
+                        ?: request.statusCode,
+                    requestBody = detailJson.getAsJsonArray("requestBody")?.let { decodeByteArray(it) }
+                        ?: request.requestBody,
+                    responseBody = detailJson.getAsJsonArray("responseBody")?.let { decodeByteArray(it) }
+                        ?: request.responseBody,
+                    responseByteArray = detailJson.getAsJsonArray("responseBody") ?: request.responseByteArray
                 )
 
                 updateRequest(requestId, updatedRequest)
@@ -577,9 +588,7 @@ class DartNetworkMonitor(
             try {
                 // 解析请求头
                 requestJson.get("headers")?.asJsonObject?.let { headers ->
-                    request.requestHeaders = headers.entrySet().associate {
-                        it.key to it.value.asString
-                    }
+                    request.requestHeaders = parseHeaders(headers)
                 }
 
                 // 解析内容长度
@@ -611,17 +620,7 @@ class DartNetworkMonitor(
             // 2. 单独解析 Headers，增加类型安全性
             try {
                 responseJson.get("headers")?.asJsonObject?.let { headers ->
-                    request.responseHeaders = headers.entrySet().associate { entry ->
-                        val key = entry.key
-                        val value = entry.value
-                        // 兼容处理：如果是数组则 join，如果是字符串直接使用
-                        val stringValue = if (value.isJsonArray) {
-                            value.asJsonArray.joinToString(",") { it.asString }
-                        } else {
-                            value.asString
-                        }
-                        key to stringValue
-                    }
+                    request.responseHeaders = parseHeaders(headers)
                 }
             } catch (e: Exception) {
                 thisLogger().warn("${PluginBundle.get("network.monitor.parse.response.headers.failed")}: ${e.message}")
@@ -640,6 +639,22 @@ class DartNetworkMonitor(
                 }
             } catch (e: Exception) {
                 thisLogger().warn(PluginBundle.get("network.monitor.parse.response.meta.failed"), e)
+            }
+        }
+
+        /**
+         * 解析 header 对象,值为数组时用逗号拼接。
+         */
+        private fun parseHeaders(headers: JsonObject?): Map<String, String>? {
+            if (headers == null) return null
+            return headers.entrySet().associate { entry ->
+                val value = entry.value
+                val stringValue = if (value.isJsonArray) {
+                    value.asJsonArray.joinToString(",") { it.asString }
+                } else {
+                    value.asString
+                }
+                entry.key to stringValue
             }
         }
 

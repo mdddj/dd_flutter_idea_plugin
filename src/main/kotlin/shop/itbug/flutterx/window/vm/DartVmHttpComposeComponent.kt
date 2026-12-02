@@ -416,15 +416,17 @@ private fun RequestDetailPanel(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val tabs = listOf("Overview", "Headers", "Request Body", "Response Body")
 
+    val mainIsolateId by vmService.mainIsolateIdFlow.collectAsState()
+    //热重启后 isolateId 会变化,旧请求的 id 可能和新 isolate 的请求 id 撞车,
+    //这种情况只展示已缓存的数据,不再向 VM 拉详情。
+    val isOutOfDate = request.isolateId != mainIsolateId
 
-    LaunchedEffect(request) {
+    LaunchedEffect(request, isOutOfDate) {
+        if (isOutOfDate) return@LaunchedEffect
         vmService.runInScope {
-            val mainIsolatedId = getMainIsolateId()
-            if (mainIsolatedId.isNotEmpty()) {
-                val detailInfo = request.networkMonitor?.getRequestDetails(request.id)
-                if (detailInfo != null) {
-                    detailedRequest = detailInfo // 更新 state
-                }
+            val detailInfo = request.networkMonitor?.getRequestDetails(request.id)
+            if (detailInfo != null) {
+                detailedRequest = detailInfo // 更新 state
             }
         }
     }
@@ -572,12 +574,9 @@ private fun RequestRow(
     val outOfDateColor = if (isOutOfDate) JewelTheme.globalColors.text.info else Color.Unspecified
     Box(
         modifier = Modifier.hoverable(interactionSource)
-            .pointerHoverIcon(if (isOutOfDate) PointerIcon.Default else PointerIcon.Hand)
+            .pointerHoverIcon(PointerIcon.Hand)
             .background(backgroundColor)
-            .clickable(
-                enabled = !isOutOfDate,
-                onClick = onClick,
-            )
+            .clickable(onClick = onClick)
             .contextMenu(
                 actionGroupId = "dio-window-view-params",
                 dataContext = {

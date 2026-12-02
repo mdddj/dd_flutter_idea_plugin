@@ -23,7 +23,7 @@ class DartVmHttpMcpToolset : DartVmMcpToolset() {
     @McpTool
     @McpToolHints(readOnlyHint = McpToolHintValue.TRUE, openWorldHint = McpToolHintValue.FALSE)
     @McpDescription(
-        "Read HTTP requests captured by the Http Monitor tab. The first call starts Dart HTTP timeline logging, the same way opening the tab does, and only requests after that are visible. Omit requestId for a list without bodies. Pass requestId to include truncated request and response bodies; image bodies are omitted. query matches method or URI; url matches the URI only (use it to search for a request URL); host limits the result to one host from flutterx_http_hosts. limit defaults to 30 and is capped at 100."
+        "Read HTTP requests captured by the Http Monitor tab. The first call starts Dart HTTP timeline logging, the same way opening the tab does, and only requests after that are visible. Omit requestId for a list without bodies or headers. Pass requestId to include requestHeaders, responseHeaders, and truncated request and response bodies; image bodies are omitted. query matches method or URI; url matches the URI only (use it to search for a request URL); host limits the result to one host from flutterx_http_hosts. limit defaults to 30 and is capped at 100."
     )
     suspend fun flutterx_http(
         @McpDescription("Flutter appId from flutterx_list_apps. Omit it to use the first running app.") appId: String? = null,
@@ -109,7 +109,7 @@ class DartVmHttpMcpToolset : DartVmMcpToolset() {
     @McpTool
     @McpToolHints(readOnlyHint = McpToolHintValue.TRUE, openWorldHint = McpToolHintValue.FALSE)
     @McpDescription(
-        "Read the HTTP request the user currently selected in the Http Monitor tab UI, with truncated request and response bodies. Also returns the UI-selected host. Fails when nothing is selected; use flutterx_http then, or have the user click a request in the tab."
+        "Read the HTTP request the user currently selected in the Http Monitor tab UI, with requestHeaders, responseHeaders, and truncated request and response bodies. Also returns the UI-selected host. Fails when nothing is selected; use flutterx_http then, or have the user click a request in the tab."
     )
     suspend fun flutterx_http_selected(
         @McpDescription("Flutter appId from flutterx_list_apps. Omit it to use the first running app.") appId: String? = null,
@@ -147,6 +147,8 @@ class DartVmHttpMcpToolset : DartVmMcpToolset() {
         "durationMs" to duration,
         "contentLength" to contentLength,
         "error" to error,
+        "requestHeaders" to if (includeBodies) requestHeaders else null,
+        "responseHeaders" to if (includeBodies) responseHeaders else null,
         "requestBody" to if (includeBodies) requestBody?.truncateForMcp(4000) else null,
         "responseBody" to if (includeBodies && !isLikelyImage) responseBody?.truncateForMcp(4000) else null,
         "responseBodyOmitted" to if (includeBodies && isLikelyImage) "image" else null,
