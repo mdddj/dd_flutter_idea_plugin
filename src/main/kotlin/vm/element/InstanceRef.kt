@@ -21,7 +21,7 @@ import com.google.gson.JsonObject
 /**
  * {@link InstanceRef} 是对 {@link Instance} 的引用。
  */
-open class InstanceRef(json: JsonObject) : ObjRef(json) {
+open class InstanceRef(json: JsonObject) : ObjRef(json), InstanceAccessors {
 
     /**
      * 与 ReceivePort 分配关联的堆栈跟踪。
@@ -139,7 +139,7 @@ open class InstanceRef(json: JsonObject) : ObjRef(json) {
      *
      * Can return <code>null</code>.
      */
-    open fun getLength(): Int {
+    override fun getLength(): Int {
         return getAsInt("length")
     }
 
@@ -272,7 +272,7 @@ open class InstanceRef(json: JsonObject) : ObjRef(json) {
      *
      * Can return <code>null</code>.
      */
-    open fun getValueAsString(): String? {
+    override fun getValueAsString(): String? {
         return getAsString("valueAsString")
     }
 
@@ -284,7 +284,7 @@ open class InstanceRef(json: JsonObject) : ObjRef(json) {
      *
      * Can return <code>null</code>.
      */
-    open fun getValueAsStringIsTruncated(): Boolean {
+    override fun getValueAsStringIsTruncated(): Boolean {
         val elem = json.get("valueAsStringIsTruncated")
         return elem?.asBoolean ?: false
     }

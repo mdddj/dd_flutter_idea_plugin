@@ -1,6 +1,6 @@
 # Use of dio window
 
-[中文文档(使用谷歌浏览器打开)](https://flutterx.itbug.shop/starter.html)
+[中文文档(使用谷歌浏览器打开)](https://flutterx.daihub.cc/zh/dio/Starter/)
 
 You can listen to the API requests of the Flutter plug-in dio in this window. There is no need to use the print function
 to print the logs related to dio

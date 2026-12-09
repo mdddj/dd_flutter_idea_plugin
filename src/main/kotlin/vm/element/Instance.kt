@@ -21,7 +21,36 @@ import com.google.gson.JsonObject
 /**
  * {@link Instance} 表示 Dart 语言类 {@link Obj} 的一个实例。
  */
-open class Instance(json: JsonObject) : InstanceRef(json) {
+open class Instance(json: JsonObject) : Obj(json), InstanceAccessors {
+
+    /**
+     * Type 实例的名称。
+     *
+     * 可以返回 <code>null</code>。
+     */
+    open fun getName(): String {
+        return getAsString("name") ?: ""
+    }
+
+    /**
+     * 该对象所属的库引用。
+     *
+     * 可以返回 <code>null</code>。
+     */
+    fun getLibrary(): LibraryRef? {
+        val obj = json.get("library")?.asJsonObject ?: return null
+        return LibraryRef(obj)
+    }
+
+    /**
+     * 该实例分配位置对应的实例引用。
+     *
+     * 可以返回 <code>null</code>。
+     */
+    fun getAllocationLocation(): InstanceRef? {
+        val obj = json.get("allocationLocation")?.asJsonObject ?: return null
+        return InstanceRef(obj)
+    }
 
 
     /**
@@ -100,7 +129,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getClosureContext(): ContextRef? {
+    open fun getClosureContext(): ContextRef? {
         val obj = json.get("closureContext")?.asJsonObject ?: return null
         val type = json.get("type")?.asString
         if ("Instance" == type || "@Instance" == type) {
@@ -118,7 +147,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getClosureFunction(): FuncRef? {
+    open fun getClosureFunction(): FuncRef? {
         val obj = json.get("closureFunction")?.asJsonObject ?: return null
         val type = json.get("type")?.asString
         if ("Instance" == type || "@Instance" == type) {
@@ -166,7 +195,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getDebugName(): String? {
+    open fun getDebugName(): String? {
         return getAsString("debugName")
     }
 
@@ -214,7 +243,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      * The identityHashCode assigned to the allocated object. This hash code is the same as the hash
      * code provided in HeapSnapshot and CpuSample's returned by getAllocationTraces().
      */
-    override fun getIdentityHashCode(): Int {
+    open fun getIdentityHashCode(): Int {
         return getAsInt("identityHashCode")
     }
 
@@ -245,7 +274,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
     /**
      * What kind of instance is this?
      */
-    override fun getKind(): InstanceKind {
+    open fun getKind(): InstanceKind {
         val value = json.get("kind")
         try {
             return if (value == null) InstanceKind.Unknown else InstanceKind.valueOf(value.asString)
@@ -356,7 +385,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getParameterizedClass(): ClassRef? {
+    open fun getParameterizedClass(): ClassRef? {
         val obj = json.get("parameterizedClass")?.asJsonObject ?: return null
         val type = json.get("type")?.asString
         if ("Instance" == type || "@Instance" == type) {
@@ -374,7 +403,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getParameters(): ElementList<Parameter>? {
+    open fun getParameters(): ElementList<Parameter>? {
         val parameters = json.get("parameters") ?: return null
 
         return object : ElementList<Parameter>(parameters.asJsonArray) {
@@ -392,7 +421,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getPattern(): InstanceRef? {
+    open fun getPattern(): InstanceRef? {
         val obj = json.get("pattern")?.asJsonObject ?: return null
         return InstanceRef(obj)
     }
@@ -405,7 +434,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getPortId(): Int {
+    open fun getPortId(): Int {
         return getAsInt("portId")
     }
 
@@ -453,7 +482,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getReturnType(): InstanceRef? {
+    open fun getReturnType(): InstanceRef? {
         val obj = json.get("returnType")?.asJsonObject ?: return null
         return InstanceRef(obj)
     }
@@ -518,7 +547,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getTypeClass(): ClassRef? {
+    open fun getTypeClass(): ClassRef? {
         val obj = json.get("typeClass")?.asJsonObject ?: return null
         val type = json.get("type")?.asString
         if ("Instance" == type || "@Instance" == type) {
@@ -536,7 +565,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
      *
      * Can return <code>null</code>.
      */
-    override fun getTypeParameters(): ElementList<InstanceRef>? {
+    open fun getTypeParameters(): ElementList<InstanceRef>? {
         val typeParameters = json.get("typeParameters") ?: return null
 
         return object : ElementList<InstanceRef>(typeParameters.asJsonArray) {
@@ -578,7 +607,7 @@ open class Instance(json: JsonObject) : InstanceRef(json) {
     /**
      * Returns whether this instance represents null.
      */
-    override fun isNull(): Boolean {
+    open fun isNull(): Boolean {
         return getKind() == InstanceKind.Null
     }
 

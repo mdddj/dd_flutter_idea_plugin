@@ -56,10 +56,9 @@ open class Obj(json: JsonObject) : Response(json) {
      *
      * 某些对象在重新加载时可能会获得新的 ID。
      */
-    fun getId(): String? {
-        return getAsString("id")
+    fun getId(): String {
+        return getAsString("id") ?: ""
     }
-
     /**
      * 此对象在堆中的大小。
      *

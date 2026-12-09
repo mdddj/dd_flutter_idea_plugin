@@ -60,7 +60,7 @@ fun PsiFile.findPsiElementByText(findText: String): PsiElement? {
     val c = MyPsiElementUtil.findAllMatchingElements(this) { text: String, _: PsiElement ->
         return@findAllMatchingElements findText == text
     }
-    return if (c.isNotEmpty()) c.first() else null
+    return c.firstOrNull()
 }
 
 fun PsiElement.getRelativePoint(editor: Editor): RelativePoint {

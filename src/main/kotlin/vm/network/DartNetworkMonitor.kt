@@ -96,6 +96,18 @@ data class NetworkRequest(
      */
     val isLikelyImage: Boolean
         get() = if (responseHeaders != null) isImageResponse else hasImageExtensionInUri
+
+    /**
+     * 请求的 host(非默认端口会带上),用于按 host 分组展示。
+     */
+    val host: String
+        get() = try {
+            val parsed = java.net.URI(uri)
+            val name = parsed.host ?: return "unknown"
+            if (parsed.port > 0) "$name:${parsed.port}" else name
+        } catch (_: Exception) {
+            "unknown"
+        }
 }
 
 data class RequestEvent(
@@ -109,6 +121,15 @@ data class RequestEvent(
 enum class RequestStatus {
     PENDING, COMPLETED, ERROR
 }
+
+/**
+ * 一个 host 分组下的请求统计。
+ */
+data class HostSummary(
+    val host: String,
+    val count: Int,
+    val lastRequestTime: Long,
+)
 
 interface TimeSource {
     fun currentTimeMicros(): Long
@@ -395,12 +416,23 @@ class DartNetworkMonitor(
             val result = vmService.getHttpProfileRequest(isolateId, requestId)
             result?.let { detailJson ->
                 val request = _requests.value[requestId] ?: return null
+                val requestData = detailJson.getAsJsonObject("request")
+                val responseData = detailJson.getAsJsonObject("response")
 
-                // 创建新的请求对象,保持不可变性
+                // 创建新的请求对象,保持不可变性。
+                // 详情响应里的 headers 也要解析,因为 getHttpProfile 列表里可能拿不到 headers。
                 val updatedRequest = request.copy(
-                    requestBody = detailJson.getAsJsonArray("requestBody")?.let { decodeByteArray(it) },
-                    responseBody = detailJson.getAsJsonArray("responseBody")?.let { decodeByteArray(it) },
-                    responseByteArray = detailJson.getAsJsonArray("responseBody")
+                    requestHeaders = parseHeaders(requestData?.getAsJsonObject("headers"))
+                        ?: request.requestHeaders,
+                    responseHeaders = parseHeaders(responseData?.getAsJsonObject("headers"))
+                        ?: request.responseHeaders,
+                    statusCode = responseData?.get("statusCode")?.takeIf { it.isJsonPrimitive }?.asInt
+                        ?: request.statusCode,
+                    requestBody = detailJson.getAsJsonArray("requestBody")?.let { decodeByteArray(it) }
+                        ?: request.requestBody,
+                    responseBody = detailJson.getAsJsonArray("responseBody")?.let { decodeByteArray(it) }
+                        ?: request.responseBody,
+                    responseByteArray = detailJson.getAsJsonArray("responseBody") ?: request.responseByteArray
                 )
 
                 updateRequest(requestId, updatedRequest)
@@ -449,12 +481,39 @@ class DartNetworkMonitor(
         method: String? = null,
         status: RequestStatus? = null,
         containsUrl: String? = null,
+        host: String? = null,
     ): List<NetworkRequest> {
         return _requests.value.values.filter { request ->
             (method == null || request.method.equals(method, ignoreCase = true)) &&
                     (status == null || request.status == status) &&
-                    (containsUrl == null || request.uri.contains(containsUrl, ignoreCase = true))
+                    (containsUrl == null || request.uri.contains(containsUrl, ignoreCase = true)) &&
+                    (host == null || request.host == host)
         }
+    }
+
+    /**
+     * 按 host 分组的请求统计,请求数多的排在前面。
+     */
+    fun hostSummaries(): List<HostSummary> {
+        return _requests.value.values
+            .groupBy { it.host }
+            .map { (host, list) ->
+                HostSummary(
+                    host = host,
+                    count = list.size,
+                    lastRequestTime = list.maxOfOrNull { it.startTime } ?: 0L,
+                )
+            }
+            .sortedWith(compareByDescending<HostSummary> { it.count }.thenBy { it.host })
+    }
+
+    /**
+     * 某个 host 下的全部请求,按开始时间倒序(最新在前)。
+     */
+    fun requestsOfHost(host: String?): List<NetworkRequest> {
+        val values = _requests.value.values
+        val filtered = if (host == null) values else values.filter { it.host == host }
+        return filtered.sortedByDescending { it.startTime }
     }
 
 
@@ -529,9 +588,7 @@ class DartNetworkMonitor(
             try {
                 // 解析请求头
                 requestJson.get("headers")?.asJsonObject?.let { headers ->
-                    request.requestHeaders = headers.entrySet().associate {
-                        it.key to it.value.asString
-                    }
+                    request.requestHeaders = parseHeaders(headers)
                 }
 
                 // 解析内容长度
@@ -563,17 +620,7 @@ class DartNetworkMonitor(
             // 2. 单独解析 Headers，增加类型安全性
             try {
                 responseJson.get("headers")?.asJsonObject?.let { headers ->
-                    request.responseHeaders = headers.entrySet().associate { entry ->
-                        val key = entry.key
-                        val value = entry.value
-                        // 兼容处理：如果是数组则 join，如果是字符串直接使用
-                        val stringValue = if (value.isJsonArray) {
-                            value.asJsonArray.joinToString(",") { it.asString }
-                        } else {
-                            value.asString
-                        }
-                        key to stringValue
-                    }
+                    request.responseHeaders = parseHeaders(headers)
                 }
             } catch (e: Exception) {
                 thisLogger().warn("${PluginBundle.get("network.monitor.parse.response.headers.failed")}: ${e.message}")
@@ -592,6 +639,22 @@ class DartNetworkMonitor(
                 }
             } catch (e: Exception) {
                 thisLogger().warn(PluginBundle.get("network.monitor.parse.response.meta.failed"), e)
+            }
+        }
+
+        /**
+         * 解析 header 对象,值为数组时用逗号拼接。
+         */
+        private fun parseHeaders(headers: JsonObject?): Map<String, String>? {
+            if (headers == null) return null
+            return headers.entrySet().associate { entry ->
+                val value = entry.value
+                val stringValue = if (value.isJsonArray) {
+                    value.asJsonArray.joinToString(",") { it.asString }
+                } else {
+                    value.asString
+                }
+                entry.key to stringValue
             }
         }
 

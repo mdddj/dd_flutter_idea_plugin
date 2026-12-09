@@ -8,7 +8,7 @@ val dartVersion: String = project.property("dartVersion") as String
 val sinceBuildVersion: String = project.property("sinceBuildVersion") as String
 val pluginVersion: String = project.property("pluginVersion") as String
 
-val flutterDevVersion = "io.flutter:97.0.0"
+val flutterDevVersion = "io.flutter:99.0.0"
 val isPublishPluginBuild =
     gradle.startParameter.taskNames.any { taskName ->
         taskName == "publishPlugin" || taskName.endsWith(":publishPlugin")
@@ -23,12 +23,12 @@ val idePluginDependencies =
 
 plugins {
     idea
-    kotlin("jvm") version "2.3.20"
-    id("org.jetbrains.intellij.platform") version "2.19.0"
+    kotlin("jvm") version "2.4.21"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
     id("org.jetbrains.changelog") version "2.2.1"
     id("maven-publish")
     id("org.jetbrains.compose") version "1.8.2"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.20"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
 
 group = "shop.itbug"
@@ -199,6 +199,21 @@ tasks {
     buildSearchableOptions {
         enabled = false
     }
+}
+
+// buildSearchableOptions 被禁用后不会产出 build/tmp/buildSearchableOptions，
+// 而 Gradle 9.9 会因为 prepareJarSearchableOptions 的输入目录不存在直接失败。
+// 这里补一个声明了该输出的任务，让输入目录始终存在。
+val searchableOptionsInputDir = tasks.register("searchableOptionsInputDir") {
+    val dir = layout.buildDirectory.dir("tmp/buildSearchableOptions")
+    outputs.dir(dir)
+    doLast {
+        dir.get().asFile.mkdirs()
+    }
+}
+
+tasks.named("prepareJarSearchableOptions") {
+    dependsOn(searchableOptionsInputDir)
 }
 
 val getChannel = tasks.publishPlugin.get().channels.get()

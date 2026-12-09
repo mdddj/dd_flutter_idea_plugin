@@ -17,7 +17,6 @@ import org.jetbrains.jewel.ui.component.DropdownLink
 import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.Link
 import org.jetbrains.jewel.ui.component.Text
-import org.jetbrains.jewel.ui.component.separator
 import org.jetbrains.jewel.ui.icon.IconKey
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import shop.itbug.flutterx.api.vm.DartVmApp
@@ -34,12 +33,9 @@ import shop.itbug.flutterx.widget.CustomTabRow
 import shop.itbug.flutterx.widget.KofiWidget
 import java.net.URI
 
-private const val DART_VM_PANEL_DOC_SERVER_URL = "https://flutterx.itbug.shop/en/vm/dart_vm_panel/"
-private const val DART_VM_PANEL_DOC_GITHUB_URL = "https://mdddj.github.io/flutterx-doc/en/vm/dart_vm_panel/"
-private const val DART_VM_DEV_TOOL_EXTENSION_DOC_SERVER_URL =
-    "https://flutterx.itbug.shop/en/vm/dart_vm_devtool_extension/"
-private const val DART_VM_DEV_TOOL_EXTENSION_DOC_GITHUB_URL =
-    "https://mdddj.github.io/flutterx-doc/en/vm/dart_vm_devtool_extension/"
+private const val DART_VM_PANEL_DOC_URL = "https://flutterx.daihub.cc/en/vm/dart_vm_panel/"
+private const val DART_VM_DEV_TOOL_EXTENSION_DOC_URL =
+    "https://flutterx.daihub.cc/en/vm/dart_vm_devtool_extension/"
 
 @Composable
 fun FlutterAppsTabComponent(context: DartVmDevToolContext, body: @Composable (app: DartVmApp) -> Unit) {
@@ -95,14 +91,12 @@ private fun <T> FlutterAppsTabContent(
                         DocumentationDropdownLink(
                             text = PluginBundle.get("vm.flutterapps.panel.doc"),
                             icon = AllIconsKeys.Gutter.Web,
-                            serverUrl = DART_VM_PANEL_DOC_SERVER_URL,
-                            githubUrl = DART_VM_PANEL_DOC_GITHUB_URL
+                            url = DART_VM_PANEL_DOC_URL
                         )
                         DocumentationDropdownLink(
                             text = PluginBundle.get("vm.flutterapps.extension.doc"),
                             icon = AllIconsKeys.Plugins.PluginLogo,
-                            serverUrl = DART_VM_DEV_TOOL_EXTENSION_DOC_SERVER_URL,
-                            githubUrl = DART_VM_DEV_TOOL_EXTENSION_DOC_GITHUB_URL
+                            url = DART_VM_DEV_TOOL_EXTENSION_DOC_URL
                         )
                     }
 
@@ -257,8 +251,7 @@ private fun EmptyStateLinkGroup(
 private fun DocumentationDropdownLink(
     text: String,
     icon: IconKey,
-    serverUrl: String,
-    githubUrl: String
+    url: String
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -276,19 +269,10 @@ private fun DocumentationDropdownLink(
             selectableItem(
                 selected = false,
                 onClick = {
-                    BrowserUtil.browse(URI.create(serverUrl))
+                    BrowserUtil.browse(URI.create(url))
                 },
             ) {
                 Text(PluginBundle.get("vm.flutterapps.extension.doc.server"))
-            }
-            separator()
-            selectableItem(
-                selected = false,
-                onClick = {
-                    BrowserUtil.browse(URI.create(githubUrl))
-                },
-            ) {
-                Text(PluginBundle.get("vm.flutterapps.extension.doc.github"))
             }
         }
     }
