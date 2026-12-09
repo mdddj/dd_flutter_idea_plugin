@@ -8,7 +8,7 @@ val dartVersion: String = project.property("dartVersion") as String
 val sinceBuildVersion: String = project.property("sinceBuildVersion") as String
 val pluginVersion: String = project.property("pluginVersion") as String
 
-val flutterDevVersion = "io.flutter:97.0.0"
+val flutterDevVersion = "io.flutter:99.0.0"
 val isPublishPluginBuild =
     gradle.startParameter.taskNames.any { taskName ->
         taskName == "publishPlugin" || taskName.endsWith(":publishPlugin")
@@ -23,12 +23,12 @@ val idePluginDependencies =
 
 plugins {
     idea
-    kotlin("jvm") version "2.3.20"
-    id("org.jetbrains.intellij.platform") version "2.19.0"
+    kotlin("jvm") version "2.4.21"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
     id("org.jetbrains.changelog") version "2.2.1"
     id("maven-publish")
     id("org.jetbrains.compose") version "1.8.2"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.20"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
 
 group = "shop.itbug"
