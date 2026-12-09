@@ -846,7 +846,7 @@ suspend fun VmService.isHttpProfilingAvailable(isolateId: String): Boolean {
  */
 suspend fun VmService.retrieveFullStringValue(
     isolateId: String,
-    stringRef: InstanceRef
+    stringRef: InstanceAccessors
 ): String? {
     // 1. 检查字符串是否被截断
     if (!stringRef.getValueAsStringIsTruncated()) {
@@ -886,7 +886,11 @@ suspend fun VmService.retrieveFullStringValue(
             }
 
             override fun received(response: Instance) {
-                continuation.resume(null)
+                // getObject 对 Instance 走的就是这个重载；之前在这里返回 null，
+                // 导致被截断的字符串永远取不到完整值。
+                if (continuation.isActive) {
+                    continuation.resume(response.getValueAsString())
+                }
             }
 
             override fun received(response: Library) {
@@ -898,16 +902,10 @@ suspend fun VmService.retrieveFullStringValue(
             }
 
             override fun received(response: Obj) {
-                if (response is Instance) {
-                    if (continuation.isActive) {
-                        continuation.resume(response.getValueAsString())
-                    }
-                } else {
-                    if (continuation.isActive) {
-                        continuation.resumeWithException(
-                            IllegalStateException("Expected an Instance object but got ${response.type} for string retrieval.")
-                        )
-                    }
+                if (continuation.isActive) {
+                    continuation.resumeWithException(
+                        IllegalStateException("Expected an Instance object but got ${response.type} for string retrieval.")
+                    )
                 }
             }
 

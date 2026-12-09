@@ -259,11 +259,7 @@ abstract class VmServiceBase : UserDataHolderBase(), VmServiceConst, Disposable 
             }
 
             override fun received(response: Obj) {
-                if (response is Instance) {
-                    consumer.received(response)
-                } else {
-                    onError(RPCError.unexpected("Instance", response))
-                }
+                onError(RPCError.unexpected("Instance", response))
             }
 
             override fun received(response: Script) {
