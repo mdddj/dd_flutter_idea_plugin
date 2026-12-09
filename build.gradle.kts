@@ -201,6 +201,21 @@ tasks {
     }
 }
 
+// buildSearchableOptions 被禁用后不会产出 build/tmp/buildSearchableOptions，
+// 而 Gradle 9.9 会因为 prepareJarSearchableOptions 的输入目录不存在直接失败。
+// 这里补一个声明了该输出的任务，让输入目录始终存在。
+val searchableOptionsInputDir = tasks.register("searchableOptionsInputDir") {
+    val dir = layout.buildDirectory.dir("tmp/buildSearchableOptions")
+    outputs.dir(dir)
+    doLast {
+        dir.get().asFile.mkdirs()
+    }
+}
+
+tasks.named("prepareJarSearchableOptions") {
+    dependsOn(searchableOptionsInputDir)
+}
+
 val getChannel = tasks.publishPlugin.get().channels.get()
 
 changelog {
