@@ -23,40 +23,40 @@ object Links {
     //预填内容的 issue 创建页
     const val NEW_ISSUE_URL = "https://github.com/mdddj/dd_flutter_idea_plugin/issues/new"
 
-    const val DOCUMENT_DEFAULT_URL = "https://mdddj.github.io/flutterx-doc/en/"
+    const val DOCUMENT_DEFAULT_URL = "https://flutterx.daihub.cc/en/"
 
-    const val RIVERPOD = "https://mdddj.github.io/flutterx-doc/en/settings/riverpod/"
+    const val RIVERPOD = "https://flutterx.daihub.cc/en/settings/riverpod/"
     const val OPEN_IN =
-        "https://mdddj.github.io/flutterx-doc/en/settings/quick-open-subdirectory/"
+        "https://flutterx.daihub.cc/en/settings/quick-open-subdirectory/"
 
-    const val DriftDocument = "https://mdddj.github.io/flutterx-doc/en/vm/drift/"
+    const val DriftDocument = "https://flutterx.daihub.cc/en/vm/drift/"
 
     //链接
-    const val LINK = "https://mdddj.github.io/flutterx-doc/en/settings/links/"
+    const val LINK = "https://flutterx.daihub.cc/en/settings/links/"
 
     //编辑器图标
-    const val ICON = "https://mdddj.github.io/flutterx-doc/en/settings/inline-asset-display/"
+    const val ICON = "https://flutterx.daihub.cc/en/settings/inline-asset-display/"
 
     //资产生成
     const val ASSETS =
-        "https://mdddj.github.io/flutterx-doc/en/assets/asset-generation-class/"
+        "https://flutterx.daihub.cc/en/assets/asset-generation-class/"
 
 
     //资产预览
-    const val ACCESS_ICON = "https://mdddj.github.io/flutterx-doc/en/assets/asset-preview/"
+    const val ACCESS_ICON = "https://flutterx.daihub.cc/en/assets/asset-preview/"
 
     // dio
-    const val DIO = "https://mdddj.github.io/flutterx-doc/en/dio/starter/"
+    const val DIO = "https://flutterx.daihub.cc/en/dio/starter/"
 
-    const val DIO_IMAGE = "https://mdddj.github.io/flutterx-doc/en/dio/request-screenshot/"
+    const val DIO_IMAGE = "https://flutterx.daihub.cc/en/dio/request-screenshot/"
 
     // l10n
-    const val L10N_DOC = "https://mdddj.github.io/flutterx-doc/en/other/l10n-editor/"
+    const val L10N_DOC = "https://flutterx.daihub.cc/en/other/l10n-editor/"
 
 
     //新版本检查
     const val CHECK_FLUTTER_VERSION_DOC_LINK =
-        "https://mdddj.github.io/flutterx-doc/en/other/flutter-version-detection/"
+        "https://flutterx.daihub.cc/en/other/flutter-version-detection/"
 
 
     //flutter版本信息

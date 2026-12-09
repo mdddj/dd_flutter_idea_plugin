@@ -12,12 +12,12 @@ import javax.swing.JComponent
 
 
 enum class SiteDocument(val url: String) {
-    Dio("https://mdddj.github.io/flutterx-doc/en/dio/starter"),
-    Hive("https://mdddj.github.io/flutterx-doc/en/hive/hive-cache-tool/"),
-    Sp("https://mdddj.github.io/flutterx-doc/en/shared_p/shared-preferences/"),
-    AssetsPreview("https://mdddj.github.io/flutterx-doc/en/assets/asset-preview-window/"),
-    L10n("https://mdddj.github.io/flutterx-doc/en/other/l10n-editor/"),
-    Log("https://mdddj.github.io/flutterx-doc/en/other/log-tools/");
+    Dio("https://flutterx.daihub.cc/en/dio/starter/"),
+    Hive("https://flutterx.daihub.cc/en/hive/hive-cache-tool/"),
+    Sp("https://flutterx.daihub.cc/en/shared_p/shared-preferences/"),
+    AssetsPreview("https://flutterx.daihub.cc/en/assets/asset-preview-window/"),
+    L10n("https://flutterx.daihub.cc/en/other/l10n-editor/"),
+    Log("https://flutterx.daihub.cc/en/other/log-tools/");
 
     fun open() {
         BrowserUtil.open(url)

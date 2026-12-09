@@ -437,7 +437,7 @@
 - Fix: Switching VM Service is unresponsive (9.16 dart vm)
 - Fix: Fixed an issue where HTTP request listening failed after a hot restart
 - Fix: Fixed a bug where the http listening UI right-click menu caused a freeze after isolateId was regenerated
-- New: dart types support displaying to the left of the variable name, see [document](https://flutterx.itbug.shop/en/dart-file/parameter-type-inline-display/#display-location)
+- New: dart types support displaying to the left of the variable name, see [document](https://flutterx.daihub.cc/en/dart-file/parameter-type-inline-display/#display-location)
 - New: Dart VM Service tool window, providing real-time insights into your running Flutter application.
     *   **VM Info**: View detailed information about the Dart Virtual Machine, including memory usage (current/max RSS).
     *   **HTTP Monitor**: Capture and inspect HTTP requests made by your application.
@@ -446,11 +446,11 @@
 ![](https://github.com/mdddj/dd_flutter_idea_plugin/blob/5.7.4/images/vm-toolwindow/vm2.png?raw=true)
 ![](https://github.com/mdddj/dd_flutter_idea_plugin/blob/5.7.4/images/vm-toolwindow/vm3.png?raw=true)
     
-    See [Document](https://flutterx.itbug.shop/zh/vm/dart_vm_panel/)
+    See [Document](https://flutterx.daihub.cc/zh/vm/dart_vm_panel/)
 
 ## 5.7.6 - 2025-08-18
 
-- Change New [Document](https://mdddj.github.io/flutterx-doc/)
+- Change New [Document](https://flutterx.daihub.cc/)
 
 ## 5.7.5 - 2025-08-11
 
@@ -477,7 +477,7 @@
 
 ## 5.7.0 - 2025-07-02
 
-- Add SP panel right menu actions (SP) [see document](https://flutterx.itbug.shop/shared-preferences.html#bo0451_6)
+- Add SP panel right menu actions (SP) [see document](https://flutterx.daihub.cc/en/shared_p/shared-preferences/)
 - [full changelog](https://github.com/mdddj/dd_flutter_idea_plugin/blob/master/CHANGELOG.md)
 
 ## 5.6.3 - 2025-05-19
@@ -502,7 +502,7 @@
 
 ## 5.6.0 - 2025-04-28
 
-- Refactoring Log Panel, see [document](https://flutterx.itbug.shop/log.html)
+- Refactoring Log Panel, see [document](https://flutterx.daihub.cc/en/other/log-tools/)
 - Fix known bugs
 - [Full changelog](https://github.com/mdddj/dd_flutter_idea_plugin/blob/master/CHANGELOG.md)
 
@@ -514,13 +514,13 @@
 
 - New features:  add run `flutter gen-l10n` command action (l10n)
 - New features: Extract string to l10n key,
-  see [document](https://flutterx.itbug.shop/l10n-editor.html#extract-l10n-key)
+  see [document](https://flutterx.daihub.cc/en/other/l10n-editor/#extract-l10n-key)
 - fix some bugs
 
 ## 5.5.0 - 2025-04-19
 
 - fix: Solve the incorrect usage of `Disposer` in settings
-- New: flutter `l10n` editor tool, [See Document](https://flutterx.itbug.shop/l10n-editor.html)
+- New: flutter `l10n` editor tool, [See Document](https://flutterx.daihub.cc/en/other/l10n-editor/)
 
 ## 5.4.3 - 2025-04-14
 

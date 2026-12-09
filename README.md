@@ -4,7 +4,7 @@
 </div>
 
 <div style="text-align: center;">
-    <a href="https://mdddj.github.io/flutterx-doc">📄Document</a>
+    <a href="https://flutterx.daihub.cc">📄Document</a>
     <span>·</span>
     <a href="https://plugins.jetbrains.com/plugin/18986-fluttercheckversionx">🔗Download</a>
 
