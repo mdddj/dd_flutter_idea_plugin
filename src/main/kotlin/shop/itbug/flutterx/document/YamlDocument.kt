@@ -7,7 +7,6 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.util.text.HtmlChunk
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.impl.source.tree.LeafPsiElement
 import org.jetbrains.yaml.psi.impl.YAMLKeyValueImpl
 import shop.itbug.flutterx.document.Helper.Companion.addKeyValueSection
 import shop.itbug.flutterx.model.PubVersionDataModel
@@ -16,24 +15,28 @@ import shop.itbug.flutterx.model.filteredDevDependenciesString
 import shop.itbug.flutterx.services.PubService
 import shop.itbug.flutterx.util.YamlExtends
 import shop.itbug.flutterx.util.firstChatToUpper
-import shop.itbug.flutterx.util.isDartPluginElement
 
 
 /**
  * pub包自动提示的文档
  */
-class YamlDocument : DocumentationProvider {
+class YamlDocument internal constructor(
+    private val loadPackageDetails: (String) -> PubVersionDataModel?,
+) : DocumentationProvider {
+
+    constructor() : this(PubService::callPluginDetails)
 
     /**
      * 生成插件版本的提示
      */
     override fun generateDoc(element: PsiElement?, originalElement: PsiElement?): String {
         element?.let {
-            val packEle = YamlExtends(element).getMyDartPackageModel()
+            val packEle = it.findDartPluginElement()
+                ?.let { packageElement -> YamlExtends(packageElement).getMyDartPackageModel() }
             if (packEle != null) {
                 val packageInfo: PubVersionDataModel? =
                     ApplicationManager.getApplication().executeOnPooledThread<PubVersionDataModel?> {
-                        PubService.callPluginDetails(packEle.packageName)
+                        loadPackageDetails(packEle.packageName)
                     }.get()
                 if (packageInfo != null) {
                     val detail = packageInfo
@@ -62,18 +65,20 @@ class YamlDocument : DocumentationProvider {
         contextElement: PsiElement?,
         targetOffset: Int
     ): PsiElement? {
-        if (contextElement != null) {
-            if (contextElement is LeafPsiElement && contextElement.parent is YAMLKeyValueImpl && contextElement.parent.isDartPluginElement()) {
-                return contextElement.parent
+        return contextElement?.findDartPluginElement()
+            ?: file.findElementAt(targetOffset)?.findDartPluginElement()
+    }
+
+    private fun PsiElement.findDartPluginElement(): YAMLKeyValueImpl? {
+        var current: PsiElement? = this
+        while (current != null) {
+            if (current is YAMLKeyValueImpl && YamlExtends(current).isDartPluginElement()) {
+                return current
             }
-            val isDartPluginElement = contextElement.isDartPluginElement()
-            if (isDartPluginElement) {
-                return contextElement
-            }
+            current = current.parent
         }
         return null
     }
-
 
     /**
      * 来自jb的参考: https://plugins.jetbrains.com/docs/intellij/documentation-provider.html#render-the-documentation

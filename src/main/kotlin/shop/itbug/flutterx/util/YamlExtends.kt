@@ -76,9 +76,8 @@ class YamlExtends(val element: PsiElement) {
     ///获取依赖名字
     fun getDartPluginNameAndVersion(): DartPluginVersionName? {
         if (isDartPluginElement()) {
-            val ele = (element as YAMLKeyValueImpl)
-            if (ele.valueText == "any") return null
-            return DartPluginVersionName(name = ele.keyText, version = ele.valueText)
+            val ele = element as YAMLKeyValueImpl
+            return DartPluginVersionName(name = ele.keyText, version = ele.valueText.trim())
         }
         return null
     }
